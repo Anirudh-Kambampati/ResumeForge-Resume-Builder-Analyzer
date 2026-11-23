@@ -295,7 +295,7 @@ def _contact_parseability(parsed: Dict[str, Any], raw_text: str = "") -> Dict[st
         consist_pts = 2
         sep_used = list(unique_seps)[0]
         # Also penalize duplicate consecutive separators under this rubric
-        if re.search(r"[|" + chr(0x2022) + chr(0x00B7) + "]\s*[|" + chr(0x2022) + chr(0x00B7) + "]", contact_text):
+        if re.search(r"[|" + chr(0x2022) + chr(0x00B7) + r"]\s*[|" + chr(0x2022) + chr(0x00B7) + r"]", contact_text):
             consist_pts = max(0, consist_pts - 1)
             sep_used += " (but duplicate separators detected)"
     else:
