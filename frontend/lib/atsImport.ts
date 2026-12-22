@@ -13,6 +13,7 @@
 // ============================================================
 
 import { Resume } from "@/types/resume";
+import { saveImported } from "@/lib/resumeLibrary";
 import { getLayoutSections } from "@/config/layouts";
 import { apiPostForm } from "@/lib/api";
 
@@ -430,8 +431,7 @@ export async function uploadAndParseResume(
   signal?: AbortSignal,
 ): Promise<ImportResult> {
   const result = await parseResumeFile(file, signal);
-  localStorage.setItem("resumeforge-resume", JSON.stringify(result.resume));
-  return result;
+  return { ...result, resume: saveImported(result.resume) };
 }
 
 /**

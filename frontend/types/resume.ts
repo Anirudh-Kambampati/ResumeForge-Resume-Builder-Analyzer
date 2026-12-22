@@ -21,6 +21,12 @@ export type ResumeLayoutName = "ats" | "research" | "custom";
 export interface Resume {
   id: string;
 
+  /** Label in "My resumes"; falls back to the person's name. */
+  name?: string;
+  /** Kept per resume, shared by the optimizer and the cover letter. */
+  jobDescription?: string;
+  coverLetter?: string;
+
   // Presentation configuration
   template: ResumeTemplate;
   layout: ResumeLayoutName;

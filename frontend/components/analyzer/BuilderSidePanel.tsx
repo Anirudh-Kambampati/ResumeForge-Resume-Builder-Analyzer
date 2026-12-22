@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowRight, Check, RotateCcw, Undo2, X } from "lucide-re
 import ForgeLoader from "@/components/ui/ForgeLoader";
 import BuilderPreview from "@/components/builder/BuilderPreview";
 import { useResumeStore } from "@/store/resumeStore";
+import { saveImported } from "@/lib/resumeLibrary";
 import { locationLabel, locationSection, type ImprovedBullet } from "@/lib/analysis";
 import type { BulletApplier } from "@/lib/useBulletApplier";
 
@@ -42,19 +43,13 @@ export default function BuilderSidePanel({ open, onClose, applier, bullets }: Pr
 
   const openInBuilder = () => {
     if (!resume) return;
-    let hasSaved = false;
+    let next = resume;
     try {
-      hasSaved = !!localStorage.getItem("resumeforge-resume");
+      next = saveImported(resume); // added to "My resumes"; nothing is replaced
     } catch {
-      // storage blocked: nothing to overwrite
+      if (!window.confirm("Your browser's storage is full or blocked. Open anyway, replacing the builder resume?")) return;
     }
-    if (hasSaved && !window.confirm("This replaces the resume currently in your builder. Continue?")) return;
-    try {
-      localStorage.setItem("resumeforge-resume", JSON.stringify(resume));
-    } catch {
-      // the store update below still carries it for this session
-    }
-    setBuilderResume(resume);
+    setBuilderResume(next);
     router.push("/builder");
   };
 

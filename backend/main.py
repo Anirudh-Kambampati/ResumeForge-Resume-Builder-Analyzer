@@ -18,7 +18,7 @@ from services.validator import clean_and_parse_json, validate_generated_claims
 from services.bullet_evidence import is_safe_rewrite
 from services.extractor import extract_text_from_pdf, ExtractionResult
 from services.docx_extractor import extract_text_from_docx, DocxExtractionResult
-from services import screening_service
+from services import screening_service, writing_service
 from services.ai_access import BYOK_PROVIDERS, ai_error_code, byok_target_from_request, resolve_llm_client, server_llm_client
 from services.llm_client import AI_ERROR_HEADER
 from services.resume_import import import_resume
@@ -70,6 +70,8 @@ rate_limit_screen = ai_rate_limit(_RATE_LIMIT_SCREEN, _RATE_LIMIT_WINDOW)
 rate_limit_brief = ai_rate_limit(_RATE_LIMIT_BRIEF, _RATE_LIMIT_WINDOW)
 rate_limit_summary = ai_rate_limit(_RATE_LIMIT_SUMMARY, _RATE_LIMIT_WINDOW)
 rate_limit_key_check = ai_rate_limit(int(os.getenv("RATE_LIMIT_KEY_CHECK", "10")), _RATE_LIMIT_WINDOW)
+
+rate_limit_write = ai_rate_limit(int(os.getenv("RATE_LIMIT_WRITE", "10")), _RATE_LIMIT_WINDOW)
 
 # Max accepted resume file size. Enforced before reading the whole body into memory.
 MAX_RESUME_BYTES = 5 * 1024 * 1024
@@ -471,6 +473,56 @@ async def improve_text(request: Request, req: ImproveRequest, _: None = Depends(
         return parsed_json
 
     return parsed_json
+
+
+# -------------------------------------------------------------------
+# /api/optimize and /api/cover-letter — builder writing tools
+# -------------------------------------------------------------------
+
+
+class OptimizeRequest(BaseModel):
+    lines: List[str] = Field(min_length=1, max_length=80)
+    job_description: str = Field("", max_length=MAX_JOB_DESCRIPTION_CHARS)
+
+
+class CoverLetterRequest(BaseModel):
+    resume_text: str = Field(min_length=1, max_length=60000)
+    job_description: str = Field(min_length=1, max_length=MAX_JOB_DESCRIPTION_CHARS)
+
+
+@app.post("/api/optimize")
+async def optimize_lines(request: Request, req: OptimizeRequest, _: None = Depends(rate_limit_write)):
+    """Several rewrite options per resume line, for the user to accept one by one."""
+    if sum(map(len, req.lines)) > 30_000:
+        raise HTTPException(status_code=413, detail="Resume is too long to optimize.")
+    llm_client = resolve_llm_client(request, "individual")
+    try:
+        parsed = await _run_ai_review(
+            llm_client,
+            writing_service.OPTIMIZE_SYSTEM_PROMPT,
+            writing_service.build_optimize_prompt(req.lines, req.job_description),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {"suggestions": writing_service.clean_suggestions(parsed, req.lines)}
+
+
+@app.post("/api/cover-letter")
+async def cover_letter(request: Request, req: CoverLetterRequest, _: None = Depends(rate_limit_write)):
+    llm_client = resolve_llm_client(request, "individual")
+    prompt = writing_service.build_cover_letter_prompt(req.resume_text, req.job_description)
+    for _attempt in range(2):
+        try:
+            parsed = await _run_ai_review(llm_client, writing_service.COVER_LETTER_SYSTEM_PROMPT, prompt)
+        except ValueError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        letter = writing_service.clean_letter(parsed, req.resume_text, req.job_description)
+        if letter:
+            return {"letter": letter}
+    raise HTTPException(
+        status_code=502,
+        detail="The AI draft was empty or contained numbers that aren't in your resume. Please try again.",
+    )
 
 
 # -------------------------------------------------------------------

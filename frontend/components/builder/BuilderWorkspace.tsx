@@ -5,6 +5,8 @@ import BuilderSidebar from "./BuilderSidebar";
 import BuilderTopbar from "./BuilderTopbar";
 import BuilderEditor from "./BuilderEditor";
 import BuilderPreview from "./BuilderPreview";
+import OptimizePanel from "./OptimizePanel";
+import CoverLetterPanel from "./CoverLetterPanel";
 import AnalysisPanel from "./AnalysisPanel";
 import ForgeLoader from "@/components/ui/ForgeLoader";
 
@@ -30,6 +32,16 @@ function ensureEnabledFields(resume: Resume): Resume {
   };
 }
 
+type BuilderPanel = "analyze" | "optimize" | "letter";
+
+const TABS = [
+  { id: "edit", label: "Edit" },
+  { id: "preview", label: "Preview" },
+  { id: "analyze", label: "Analyze" },
+  { id: "optimize", label: "Optimize" },
+  { id: "letter", label: "Cover letter" },
+] as const;
+
 export default function BuilderWorkspace() {
   const {
     resume,
@@ -40,7 +52,8 @@ export default function BuilderWorkspace() {
   } = useResumeStore();
 
   const [saveStatus, setSaveStatus] = useState<"Saved" | "Saving...">("Saved");
-  const [analysisOpen, setAnalysisOpen] = useState(false);
+  // Which tool is open; null means the preview
+  const [panel, setPanel] = useState<BuilderPanel | null>(null);
   // Below lg the sidebar becomes a drawer and editor/preview share one column
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
@@ -140,6 +153,7 @@ export default function BuilderWorkspace() {
             setSelectedSection(section);
             setSidebarOpen(false);
             setMobileView("edit");
+            setPanel(null); // bring the editor back
           }}
         />
       </div>
@@ -159,32 +173,40 @@ export default function BuilderWorkspace() {
             }}
             saveStatus={saveStatus}
             fullName={resume.profile?.fullName}
-            analysisOpen={analysisOpen}
-            onToggleAnalysis={() => setAnalysisOpen((open) => !open)}
             onOpenSidebar={() => setSidebarOpen(true)}
           />
         </div>
 
-        {/* Mobile Edit / Preview switch */}
-        {!analysisOpen && (
-          <div className="flex gap-1 border-b border-white/10 bg-app p-2 lg:hidden print:hidden">
-            {(["edit", "preview"] as const).map((view) => (
+        {/* Views of the right-hand side; small screens also switch to the editor here */}
+        <nav aria-label="Builder views" className="flex gap-1 overflow-x-auto border-b border-white/10 bg-app p-2 lg:pl-[488px] print:hidden">
+          {TABS.map(({ id, label }) => {
+            const active = panel ? id === panel : id === mobileView;
+            // On large screens the editor is always there, so "edit" means the preview is showing
+            const activeLarge = !panel && id === "preview";
+            return (
               <button
-                key={view}
+                key={id}
                 type="button"
-                onClick={() => setMobileView(view)}
-                aria-pressed={mobileView === view}
-                className={`flex-1 rounded-lg py-1.5 text-sm font-medium capitalize transition ${
-                  mobileView === view
-                    ? "bg-white/[0.08] text-white"
-                    : "text-zinc-500 hover:text-zinc-300"
+                onClick={() => {
+                  if (id === "edit" || id === "preview") {
+                    setPanel(null);
+                    setMobileView(id);
+                  } else {
+                    setPanel(id);
+                  }
+                }}
+                aria-current={active ? "page" : undefined}
+                className={`flex-auto whitespace-nowrap rounded-lg px-1 py-1.5 text-xs font-medium transition sm:px-3 sm:text-sm lg:flex-none ${
+                  id === "edit" ? "lg:hidden" : ""
+                } ${active ? "bg-white/[0.08] text-white" : "text-zinc-500 hover:text-zinc-300"} ${
+                  activeLarge ? "lg:bg-white/[0.08] lg:text-white" : ""
                 }`}
               >
-                {view}
+                {label}
               </button>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </nav>
 
         {/* Workspace Body */}
         <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[480px_1fr] print:block print:overflow-visible print:h-auto">
@@ -192,21 +214,29 @@ export default function BuilderWorkspace() {
           {/* Editor Panel - hidden when printing */}
           <div
             className={`overflow-y-auto border-r border-white/10 bg-panel print:hidden ${
-              analysisOpen || mobileView === "preview" ? "hidden lg:block" : ""
+              panel === "optimize" ? "hidden" : panel || mobileView === "preview" ? "hidden lg:block" : ""
             }`}
           >
             <BuilderEditor
+              key={resume.id}
               resume={resume}
               setResume={setResume}
               selectedSection={selectedSection}
             />
           </div>
 
-          {/* Preview Panel - full width on print. While analysis is open it
-              takes over this area on screen, but the preview still prints. */}
+          {/* Preview Panel - full width on print. Analysis and cover letter take
+              over this area on screen; Optimize takes the editor's place instead
+              so accepted changes show here. The preview always prints. */}
           <div
             className={`overflow-auto bg-canvas print:block print:bg-paper print:overflow-visible print:h-auto ${
-              analysisOpen ? "hidden" : mobileView === "edit" ? "hidden lg:block" : ""
+              panel === "optimize"
+                ? "hidden lg:block"
+                : panel
+                  ? "hidden"
+                  : mobileView === "edit"
+                    ? "hidden lg:block"
+                    : ""
             }`}
           >
             <BuilderPreview
@@ -215,9 +245,20 @@ export default function BuilderWorkspace() {
             />
           </div>
 
-          {/* Analysis panel — covers the preview area; kept mounted while closed so results survive */}
-          <div className={`overflow-hidden print:hidden ${analysisOpen ? "" : "hidden"}`}>
-            <AnalysisPanel onClose={() => setAnalysisOpen(false)} />
+          {/* Tools — kept mounted while closed so results survive */}
+          {/* Keyed by resume so results never carry over to another saved resume */}
+          <div key={resume.id} className={`overflow-hidden print:hidden ${
+              panel === "optimize" ? "border-r border-white/10 lg:order-first" : panel ? "" : "hidden"
+            }`}>
+            <div className={`h-full ${panel === "analyze" ? "" : "hidden"}`}>
+              <AnalysisPanel onClose={() => setPanel(null)} />
+            </div>
+            <div className={`h-full ${panel === "optimize" ? "" : "hidden"}`}>
+              <OptimizePanel onClose={() => setPanel(null)} />
+            </div>
+            <div className={`h-full ${panel === "letter" ? "" : "hidden"}`}>
+              <CoverLetterPanel onClose={() => setPanel(null)} />
+            </div>
           </div>
 
         </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import LogoMark from "@/components/ui/LogoMark";
 import { RotateCcw, LayoutDashboard, FileText } from "lucide-react";
 import { useResumeStore, type BuilderSection } from "@/store/resumeStore";
+import ResumeSwitcher from "./ResumeSwitcher";
 import TemplateSelector from "./TemplateSelector";
 import AppearancePanel from "./AppearancePanel";
 import { TEMPLATES, type TemplateId } from "@/config/templates";
@@ -48,6 +49,8 @@ export default function BuilderSidebar({
 
       {/* Scrollable content */}
       <div className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
+
+        <ResumeSwitcher />
 
         {/* ============================
             Template selector

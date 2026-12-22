@@ -6,7 +6,6 @@ import {
   CloudCheck,
   CloudLightning,
   Menu,
-  Sparkles,
   Import,
 } from "lucide-react";
 import ForgeLoader from "@/components/ui/ForgeLoader";
@@ -23,8 +22,6 @@ type Props = {
   saveStatus: "Saved" | "Saving...";
   onOpenSidebar?: () => void;
   fullName?: string;
-  analysisOpen?: boolean;
-  onToggleAnalysis?: () => void;
 };
 
 // ============================================================
@@ -61,8 +58,6 @@ export default function BuilderTopbar({
   saveStatus,
   onOpenSidebar,
   fullName,
-  analysisOpen = false,
-  onToggleAnalysis,
 }: Props) {
   const resume = useResumeStore((state) => state.resume);
 
@@ -111,25 +106,10 @@ export default function BuilderTopbar({
   }, [importStatus, importMeta, importFileName, importError, showToast]);
 
   const handleImportClick = useCallback(() => {
-    // Confirm if user has existing content
-    const hasContent =
-      resume.profile?.fullName ||
-      resume.experience?.length > 0 ||
-      resume.education?.length > 0;
-
-    if (
-      hasContent &&
-      !window.confirm(
-        "Importing a new resume will replace all current content. Continue?",
-      )
-    ) {
-      return;
-    }
-
     // Reset previous import state before opening file picker
     resetImport();
     inputRef.current?.click();
-  }, [resume, resetImport, inputRef]);
+  }, [resetImport, inputRef]);
 
   const handleDownload = async () => {
     try {
@@ -290,33 +270,6 @@ export default function BuilderTopbar({
           <RotateCcw size={16} />
           <span className="hidden md:inline">Reset</span>
         </button>
-
-        {onToggleAnalysis && (
-          <button
-            onClick={onToggleAnalysis}
-            aria-label="Analyze resume"
-            aria-pressed={analysisOpen}
-            className={`
-              flex
-              items-center
-              gap-2
-              rounded-xl
-              border-2
-              font-semibold
-              px-2.5
-              md:px-4
-              py-2
-              text-sm
-              transition
-              ${analysisOpen
-                ? "border-line bg-marker text-[#1f1b16] shadow-[2px_2px_0_var(--shadow-color)]"
-                : "border-line bg-panel text-zinc-200 shadow-[2px_2px_0_var(--shadow-color)] hover:text-white"}
-            `}
-          >
-            <Sparkles size={16} />
-            <span className="hidden md:inline">Analyze</span>
-          </button>
-        )}
 
         <button
           onClick={handleDownload}
