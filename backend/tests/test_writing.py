@@ -3,7 +3,7 @@ import json
 from fastapi.testclient import TestClient
 
 import main
-from services.writing_service import clean_letter, clean_suggestions
+from services.writing_service import clean_letter, clean_suggestions, strip_misplaced_claims
 
 LINES = ["Built REST APIs in Python", "Led a team of 4 engineers"]
 
@@ -24,6 +24,20 @@ def test_suggestions_drop_invented_claims_and_unknown_lines():
 def test_letter_numbers_must_come_from_resume_or_job():
     assert clean_letter({"letter": "I led 4 people for your 2 teams."}, LINES[1], "We have 2 teams")
     assert clean_letter({"letter": "I grew revenue 300%."}, LINES[1], "We have 2 teams") == ""
+
+
+def test_tools_are_not_credited_to_a_job_that_never_names_them():
+    jobs = [("Amazon", "Designed backend services. Improved CI/CD pipelines.")]
+    letter = (
+        "I build Python services.\n\nAt Amazon, I designed backend services. This work sharpened my Python skills. "
+        "I led CI/CD work there.\n\nIn my projects I used Python."
+    )
+    cleaned, dropped = strip_misplaced_claims(letter, jobs, ["Python"])
+    assert dropped == ["This work sharpened my Python skills."]
+    assert cleaned == (
+        "I build Python services.\n\nAt Amazon, I designed backend services. I led CI/CD work there."
+        "\n\nIn my projects I used Python."
+    )
 
 
 def test_endpoints(monkeypatch):

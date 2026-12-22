@@ -44,3 +44,19 @@ export function resumeToText(resume: Resume): string {
     .filter((line) => line?.trim())
     .join("\n");
 }
+
+/** What the server needs to check nothing is credited to the wrong employer. */
+export function letterFacts(resume: Resume) {
+  const projects = (resume.projects || []).filter((p) => p.enabled !== false);
+  return {
+    jobs: (resume.experience || [])
+      .filter((e) => e.enabled !== false)
+      .map((e) => ({ employer: e.company, text: [e.role, ...e.bullets].join("\n") })),
+    terms: [
+      ...new Set([
+        ...(resume.skills || []).flatMap((s) => s.items),
+        ...projects.flatMap((p) => [p.title, ...p.technologies]),
+      ]),
+    ].slice(0, 300),
+  };
+}

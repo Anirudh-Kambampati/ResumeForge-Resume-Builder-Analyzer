@@ -7,7 +7,7 @@ import ForgeLoader from "@/components/ui/ForgeLoader";
 import { pdfSafe } from "@/components/report/ReportKit";
 import PanelShell, { panelError } from "./PanelShell";
 import { apiPostJson } from "@/lib/api";
-import { resumeToText } from "@/lib/resumeText";
+import { letterFacts, resumeToText } from "@/lib/resumeText";
 import { resumeName } from "@/lib/resumeLibrary";
 import { useResumeStore } from "@/store/resumeStore";
 
@@ -29,6 +29,7 @@ export default function CoverLetterPanel({ onClose }: { onClose: () => void }) {
       const data = await apiPostJson<{ letter: string }>("/api/cover-letter", {
         resume_text: resumeToText(resume),
         job_description: job,
+        ...letterFacts(resume),
       });
       // The resume may have been edited while waiting
       setResume({ ...useResumeStore.getState().resume, coverLetter: data.letter });

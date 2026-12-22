@@ -485,9 +485,17 @@ class OptimizeRequest(BaseModel):
     job_description: str = Field("", max_length=MAX_JOB_DESCRIPTION_CHARS)
 
 
+class Job(BaseModel):
+    employer: str = Field(max_length=200)
+    text: str = Field(max_length=10000)
+
+
 class CoverLetterRequest(BaseModel):
     resume_text: str = Field(min_length=1, max_length=60000)
     job_description: str = Field(min_length=1, max_length=MAX_JOB_DESCRIPTION_CHARS)
+    # Used to check that nothing is credited to the wrong employer
+    jobs: List[Job] = Field(default_factory=list, max_length=40)
+    terms: List[str] = Field(default_factory=list, max_length=300)
 
 
 @app.post("/api/optimize")
@@ -510,15 +518,24 @@ async def optimize_lines(request: Request, req: OptimizeRequest, _: None = Depen
 @app.post("/api/cover-letter")
 async def cover_letter(request: Request, req: CoverLetterRequest, _: None = Depends(rate_limit_write)):
     llm_client = resolve_llm_client(request, "individual")
+    # The larger free model embellishes far less than the fast one, so try it first.
+    # The user's own key (BYOK) stays the last resort.
+    if hasattr(llm_client, "targets"):
+        llm_client.targets = sorted(llm_client.targets, key=lambda t: (t.byok, "gpt-oss-120b" not in t.model))
+    jobs = [(j.employer, j.text) for j in req.jobs]
     prompt = writing_service.build_cover_letter_prompt(req.resume_text, req.job_description)
-    for _attempt in range(2):
+    for attempt in range(2):
         try:
             parsed = await _run_ai_review(llm_client, writing_service.COVER_LETTER_SYSTEM_PROMPT, prompt)
         except ValueError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         letter = writing_service.clean_letter(parsed, req.resume_text, req.job_description)
-        if letter:
+        if not letter:
+            continue
+        letter, dropped = writing_service.strip_misplaced_claims(letter, jobs, req.terms)
+        if not dropped or attempt:  # second offence: ship it without those sentences
             return {"letter": letter}
+        prompt += "\nYour last draft wrongly claimed this, do not repeat it: " + " ".join(dropped)
     raise HTTPException(
         status_code=502,
         detail="The AI draft was empty or contained numbers that aren't in your resume. Please try again.",
