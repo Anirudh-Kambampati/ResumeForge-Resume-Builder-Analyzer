@@ -1,5 +1,6 @@
 import json
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import main
@@ -57,3 +58,27 @@ def test_endpoints(monkeypatch):
     assert ok.status_code == 200 and ok.json()["suggestions"][0]["options"] == ["Built Python REST APIs"]
     bad = client.post("/api/cover-letter", json={"resume_text": LINES[0], "job_description": "A backend role"})
     assert bad.status_code == 502
+
+
+def test_fact_check_trims_the_draft_and_never_loses_it(monkeypatch):
+    draft = "I led a team of 4 engineers, doubling our impact across the company."
+    trimmed = "I led a team of 4 engineers at my last job."
+    body = {"resume_text": LINES[1], "job_description": "A backend role"}
+
+    def post(second_reply):
+        replies = iter([json.dumps({"letter": draft}), second_reply])
+
+        class FakeClient:
+            async def chat_completion(self, *args, **kwargs):
+                reply = next(replies)
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+
+        monkeypatch.setattr(main, "resolve_llm_client", lambda request, plan: FakeClient())
+        return TestClient(main.app).post("/api/cover-letter", json=body).json()["letter"]
+
+    assert post(json.dumps({"letter": trimmed})) == trimmed
+    assert post(HTTPException(status_code=429, detail="busy")) == draft
+    assert post(json.dumps({"letter": "Hi."})) == draft
+    assert post(json.dumps({"letter": "I led a team of 40 engineers at my last job."})) == draft

@@ -18,6 +18,23 @@ OPTIMIZE_SYSTEM_PROMPT = "You are an expert resume editor. " + _TRUTH
 COVER_LETTER_SYSTEM_PROMPT = "You are an expert cover letter writer. " + _TRUTH
 
 
+REVIEW_SYSTEM_PROMPT = (
+    "You are a strict fact-checker for cover letters. The resume is the only source of truth "
+    "about the candidate. Output valid JSON only."
+)
+
+
+def build_review_prompt(letter: str, resume_text: str) -> str:
+    return (
+        f'RESUME:\n"""\n{resume_text}\n"""\n\nLETTER:\n"""\n{letter}\n"""\n\n'
+        "Check each sentence about the candidate's past work against the resume lines it comes from. "
+        "Fix any that adds a purpose, result, scale or skill those lines do not state, or that merges "
+        "separate lines into one claim. Fix it by cutting the unsupported words. Do not add anything. "
+        "Leave supported sentences, the greeting, the reasons for applying and the sign-off unchanged.\n"
+        'Return JSON: {"letter": "string with \\n between paragraphs"}'
+    )
+
+
 def build_optimize_prompt(lines: List[str], job_description: str) -> str:
     listed = "\n".join(f"- {' '.join(line.split())}" for line in lines)
     target = f'\n\nTARGET JOB:\n"""\n{job_description}\n"""' if job_description.strip() else ""
