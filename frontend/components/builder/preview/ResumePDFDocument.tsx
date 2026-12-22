@@ -188,11 +188,11 @@ function SectionRenderer({ section, resume, S, L }: { section: string; resume: R
   }
 
   if (section === "Research") {
-    const items = (resume.research || []).filter((item: any) => item.enabled);
+    const items = (resume.research || []).filter((item) => item.enabled);
     if (items.length === 0) return null;
     return (
       <SectionComp title="Research" styles={S}>
-        {items.map((item: any, idx: number) => (
+        {items.map((item, idx) => (
           <View key={item.id} style={idx > 0 ? S.entry : undefined}>
             <View style={S.entryRow}>
               <View style={S.entryLeft}>
@@ -209,11 +209,11 @@ function SectionRenderer({ section, resume, S, L }: { section: string; resume: R
   }
 
   if (section === "Publications") {
-    const items = (resume.publications || []).filter((item: any) => item.enabled);
+    const items = (resume.publications || []).filter((item) => item.enabled);
     if (items.length === 0) return null;
     return (
       <SectionComp title="Publications" styles={S}>
-        {items.map((item: any, idx: number) => (
+        {items.map((item, idx) => (
           <View key={item.id} style={idx > 0 ? S.entry : undefined}>
             <View style={S.entryRow}>
               <View style={S.entryLeft}>

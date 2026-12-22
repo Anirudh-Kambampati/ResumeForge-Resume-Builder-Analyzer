@@ -42,7 +42,7 @@ export default function EditorEducation({ resume, setResume }: Props) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: keyof Education, value: any) => {
+  const updateField = (id: string, field: keyof Education, value: string | boolean | string[]) => {
     const updated = resume.education.map((edu) => {
       if (edu.id === id) {
         return { ...edu, [field]: value };
@@ -85,7 +85,7 @@ export default function EditorEducation({ resume, setResume }: Props) {
 
       <div className="space-y-4">
         {resume.education.map((edu, index) => {
-          const safeId = edu.id || `edu-${index}-${Date.now()}`;
+          const safeId = edu.id || `edu-${index}`;
           const isExpanded = expandedId === safeId;
           const isEnabled = typeof edu.enabled === "boolean" ? edu.enabled : true;
           return (

@@ -22,6 +22,14 @@ export interface EntryField {
   spanFull?: boolean;    // span full width in grid
 }
 
+/** The fields the generic editor touches; other keys are read by name from config. */
+export type Entry = {
+  id: string;
+  enabled?: boolean;
+  bullets?: string[];
+  [key: string]: unknown;
+};
+
 export interface SectionConfig {
   dataKey: string;             // "projects" | "research" | "publications"
   title: string;
@@ -31,11 +39,11 @@ export interface SectionConfig {
   hasAIImprovement?: boolean;
   improvementType?: string;    // api type for AI improvement
   improveLabel?: string;       // context label for AI
-  createNew: () => Record<string, any>;
-  getEntries: (resume: Resume) => any[];
-  setEntries: (resume: Resume, entries: any[]) => Resume;
-  getEntryTitle: (entry: any) => string;
-  getEntrySubtitle: (entry: any) => string;
+  createNew: () => Omit<Entry, "id"> & { id: string };
+  getEntries: (resume: Resume) => Entry[];
+  setEntries: (resume: Resume, entries: Entry[]) => Resume;
+  getEntryTitle: (entry: Entry) => string;
+  getEntrySubtitle: (entry: Entry) => string;
 }
 
 // ============================================================
@@ -64,7 +72,7 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
 
   const entries = config.getEntries(resume);
 
-  const updateEntries = (updated: any[]) => {
+  const updateEntries = (updated: Entry[]) => {
     setResume(config.setEntries(resume, updated));
   };
 
@@ -76,21 +84,21 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
   };
 
   const removeEntry = (id: string) => {
-    updateEntries(entries.filter((e: any) => e.id !== id));
+    updateEntries(entries.filter((e: Entry) => e.id !== id));
     setTagTexts((prev) => { const n = { ...prev }; delete n[id]; return n; });
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: string, value: any) => {
-    updateEntries(entries.map((e: any) => e.id === id ? { ...e, [field]: value } : e));
+  const updateField = (id: string, field: string, value: unknown) => {
+    updateEntries(entries.map((e: Entry) => e.id === id ? { ...e, [field]: value } : e));
   };
 
   // Find the tags field (if any) to know the key name
   const tagsField = config.fields.find((f) => f.type === "tags");
 
-  const getTagText = (entry: any): string => {
+  const getTagText = (entry: Entry): string => {
     if (!tagsField) return "";
-    return tagTexts[entry.id] ?? (entry[tagsField.key] || []).join(", ");
+    return tagTexts[entry.id] ?? ((entry[tagsField.key] as string[]) || []).join(", ");
   };
 
   const handleTagChange = (id: string, rawValue: string) => {
@@ -101,7 +109,7 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
   };
 
   const updateBullet = (itemId: string, bulletIdx: number, text: string) => {
-    const updated = entries.map((e: any) => {
+    const updated = entries.map((e: Entry) => {
       if (e.id === itemId) {
         const bullets = e.bullets ? [...e.bullets] : [];
         bullets[bulletIdx] = text;
@@ -113,7 +121,7 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
   };
 
   const addBullet = (itemId: string) => {
-    updateEntries(entries.map((e: any) => {
+    updateEntries(entries.map((e: Entry) => {
       if (e.id === itemId) {
         return { ...e, bullets: [...(e.bullets || []), ""] };
       }
@@ -122,9 +130,9 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
   };
 
   const removeBullet = (itemId: string, bulletIdx: number) => {
-    updateEntries(entries.map((e: any) => {
+    updateEntries(entries.map((e: Entry) => {
       if (e.id === itemId) {
-        const b = (e.bullets || []).filter((_: any, idx: number) => idx !== bulletIdx);
+        const b = (e.bullets || []).filter((_, idx) => idx !== bulletIdx);
         return { ...e, bullets: b.length ? b : [""] };
       }
       return e;
@@ -159,8 +167,8 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
     }
   };
 
-  const renderField = (entry: any, field: EntryField, safeId: string) => {
-    const value = entry[field.key] ?? "";
+  const renderField = (entry: Entry, field: EntryField, safeId: string) => {
+    const value = (entry[field.key] ?? "") as string;
 
     switch (field.type) {
       case "url": {
@@ -258,8 +266,8 @@ export default function GenericEntryEditor({ resume, setResume, config }: Props)
       </div>
 
       <div className="space-y-4">
-        {entries.map((entry: any, index: number) => {
-          const safeId = entry.id || `${config.dataKey}-${index}-${Date.now()}`;
+        {entries.map((entry: Entry, index: number) => {
+          const safeId = entry.id || `${config.dataKey}-${index}`;
           const isExpanded = expandedId === safeId;
           const isEnabled = typeof entry.enabled === "boolean" ? entry.enabled : true;
           return (

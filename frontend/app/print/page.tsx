@@ -20,6 +20,8 @@ export default function PrintPage() {
       try {
         const parsed = JSON.parse(saved) as Resume;
         if (parsed && typeof parsed === "object" && parsed.id) {
+          // localStorage only exists on the client
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setResume(parsed);
         }
       } catch (err) {

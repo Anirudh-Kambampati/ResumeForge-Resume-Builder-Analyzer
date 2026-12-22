@@ -69,7 +69,7 @@ export default function EditorProjects({ resume, setResume }: Props) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: keyof Project, value: any) => {
+  const updateField = (id: string, field: keyof Project, value: string | boolean | string[]) => {
     const updated = resume.projects.map((proj) => {
       if (proj.id === id) {
         return { ...proj, [field]: value };
@@ -190,7 +190,7 @@ export default function EditorProjects({ resume, setResume }: Props) {
 
       <div className="space-y-4">
         {resume.projects.map((project, index) => {
-          const safeId = project.id || `proj-${index}-${Date.now()}`;
+          const safeId = project.id || `proj-${index}`;
           const isExpanded = expandedId === safeId;
           const isEnabled = typeof project.enabled === "boolean" ? project.enabled : true;
           return (
@@ -456,7 +456,7 @@ export default function EditorProjects({ resume, setResume }: Props) {
                                     </div>
                                   </div>
                                   <p className="text-xs text-zinc-300 italic">
-                                    "{aiSuggestion.text}"
+                                    &quot;{aiSuggestion.text}&quot;
                                   </p>
                                 </div>
                               </div>

@@ -47,7 +47,7 @@ export default function EditorAchievements({ resume, setResume }: Props) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: keyof Achievement, value: any) => {
+  const updateField = (id: string, field: keyof Achievement, value: string | boolean | string[]) => {
     const updated = resume.achievements.map((ach) => {
       if (ach.id === id) {
         return { ...ach, [field]: value };
@@ -121,7 +121,7 @@ export default function EditorAchievements({ resume, setResume }: Props) {
 
       <div className="space-y-4">
         {resume.achievements.map((ach, index) => {
-          const safeId = ach.id || `ach-${index}-${Date.now()}`;
+          const safeId = ach.id || `ach-${index}`;
           const isExpanded = expandedId === safeId;
           const isEnabled = typeof ach.enabled === "boolean" ? ach.enabled : true;
           return (
@@ -272,7 +272,7 @@ export default function EditorAchievements({ resume, setResume }: Props) {
                           </div>
                         </div>
                         <p className="text-xs text-zinc-300 italic">
-                          "{aiSuggestion.text}"
+                          &quot;{aiSuggestion.text}&quot;
                         </p>
                         {aiSuggestion.insight && (
                           <p className="text-[10px] text-zinc-500 mt-1">

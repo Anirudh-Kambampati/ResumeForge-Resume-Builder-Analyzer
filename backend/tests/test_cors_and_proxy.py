@@ -112,7 +112,10 @@ def test_client_ip_uses_forwarded_header_with_proxy_trust(monkeypatch):
         "query_string": b"",
     }
     req = StarletteRequest(scope)
-    assert get_client_ip(req) == "203.0.113.7"  # first hop honored
+    assert get_client_ip(req) == "10.0.0.1"  # proxy-appended hop, not client's
+
+    scope["headers"].append((b"cf-connecting-ip", b"198.51.100.4"))
+    assert get_client_ip(StarletteRequest(scope)) == "198.51.100.4"
 
 
 def test_client_ip_defaults_to_trusting_proxy():

@@ -10,7 +10,7 @@ import {
   Import,
 } from "lucide-react";
 import ForgeLoader from "@/components/ui/ForgeLoader";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useEffect, useState } from "react";
 import { pdf } from "@react-pdf/renderer";
 import { ResumePDFDocument } from "./preview/ResumePDFDocument";
 import { useResumeStore } from "@/store/resumeStore";
@@ -74,7 +74,6 @@ export default function BuilderTopbar({
     fileName: importFileName,
     errorMessage: importError,
     importMeta,
-    importFile,
     reset: resetImport,
     inputRef,
     handleFileInputChange,
@@ -98,9 +97,7 @@ export default function BuilderTopbar({
   );
 
   // React to import status changes and show toasts
-  const prevStatusRef = useRef(importStatus);
-  if (importStatus !== prevStatusRef.current) {
-    prevStatusRef.current = importStatus;
+  useEffect(() => {
     if (importStatus === "success") {
       showToast(
         importMeta && importMeta.ai_review !== "applied"
@@ -111,7 +108,7 @@ export default function BuilderTopbar({
     } else if (importStatus === "error") {
       showToast(importError || "Import failed. Please try again.", "error");
     }
-  }
+  }, [importStatus, importMeta, importFileName, importError, showToast]);
 
   const handleImportClick = useCallback(() => {
     // Confirm if user has existing content
@@ -146,15 +143,6 @@ export default function BuilderTopbar({
         .trim()
         .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
         .replace(/\s+/g, "_");
-
-      // IE / Legacy Edge fallback
-      if ((window.navigator as any).msSaveOrOpenBlob) {
-        (window.navigator as any).msSaveOrOpenBlob(
-          pdfBlob,
-          `${safeName}.pdf`,
-        );
-        return;
-      }
 
       // Wrap the PDF blob as a generic binary blob to prevent
       // Chrome's inline PDF viewer from intercepting the download.

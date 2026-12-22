@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import BuilderSidebar from "./BuilderSidebar";
 import BuilderTopbar from "./BuilderTopbar";
 import BuilderEditor from "./BuilderEditor";
@@ -22,8 +22,8 @@ function ensureEnabledFields(resume: Resume): Resume {
     experience: (resume.experience || []).map((e) => ({ ...e, enabled: e.enabled ?? true })),
     education: (resume.education || []).map((e) => ({ ...e, enabled: e.enabled ?? true })),
     projects: (resume.projects || []).map((p) => ({ ...p, enabled: p.enabled ?? true })),
-    research: (resume.research || []).map((r: any) => ({ ...r, enabled: r.enabled ?? true })),
-    publications: (resume.publications || []).map((p: any) => ({ ...p, enabled: p.enabled ?? true })),
+    research: (resume.research || []).map((r) => ({ ...r, enabled: r.enabled ?? true })),
+    publications: (resume.publications || []).map((p) => ({ ...p, enabled: p.enabled ?? true })),
     achievements: (resume.achievements || []).map((a) => ({ ...a, enabled: a.enabled ?? true })),
     certifications: (resume.certifications || []).map((c) => ({ ...c, enabled: c.enabled ?? true })),
     languages: (resume.languages || []).map((l) => ({ ...l, enabled: l.enabled ?? true })),
@@ -85,6 +85,8 @@ export default function BuilderWorkspace() {
     }
     // Mark load as complete so the editor/preview can mount with
     // the correct data (from localStorage or the store default).
+    // localStorage only exists on the client, so this has to happen after mount
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInitialLoadDone(true);
   }, [setResume]);
 
@@ -92,6 +94,7 @@ export default function BuilderWorkspace() {
   useEffect(() => {
     if (!initialLoadDone) return;
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSaveStatus("Saving...");
     const timeout = setTimeout(() => {
       try {

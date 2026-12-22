@@ -40,7 +40,7 @@ export default function EditorCertifications({ resume, setResume }: Props) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: keyof Certification, value: any) => {
+  const updateField = (id: string, field: keyof Certification, value: string | boolean | string[]) => {
     const updated = resume.certifications.map((cert) => {
       if (cert.id === id) {
         return { ...cert, [field]: value };
@@ -84,7 +84,7 @@ export default function EditorCertifications({ resume, setResume }: Props) {
       <div className="space-y-4">
         {resume.certifications ? (
           resume.certifications.map((cert, index) => {
-            const safeId = cert.id || `cert-${index}-${Date.now()}`;
+            const safeId = cert.id || `cert-${index}`;
             const isExpanded = expandedId === safeId;
             const isEnabled = typeof cert.enabled === "boolean" ? cert.enabled : true;
             return (

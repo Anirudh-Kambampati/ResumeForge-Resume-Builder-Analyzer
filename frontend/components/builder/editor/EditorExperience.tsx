@@ -52,7 +52,7 @@ export default function EditorExperience({ resume, setResume }: Props) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: keyof Experience, value: any) => {
+  const updateField = (id: string, field: keyof Experience, value: string | boolean | string[]) => {
     const updated = resume.experience.map((exp) => {
       if (exp.id === id) {
         // If currentlyWorking is true, clear endDate
@@ -162,7 +162,7 @@ export default function EditorExperience({ resume, setResume }: Props) {
       <div className="space-y-4">
         {resume.experience.map((exp, index) => {
           // Defensive: ensure id is always a valid React key
-          const safeId = exp.id || `exp-${index}-${Date.now()}`;
+          const safeId = exp.id || `exp-${index}`;
           const isExpanded = expandedId === safeId;
           // Defensive: ensure enabled is always a boolean (prevents uncontrolled-to-controlled)
           const isEnabled = typeof exp.enabled === "boolean" ? exp.enabled : true;
@@ -426,7 +426,7 @@ export default function EditorExperience({ resume, setResume }: Props) {
                                     </div>
                                   </div>
                                   <p className="text-xs text-zinc-300 italic">
-                                    "{aiSuggestion?.text || ""}"
+                                    &quot;{aiSuggestion?.text || ""}&quot;
                                   </p>
                                 </div>
                               </div>

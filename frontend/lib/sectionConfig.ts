@@ -1,5 +1,5 @@
-import { Resume } from "@/types/resume";
-import type { SectionConfig } from "@/components/builder/editor/GenericEntryEditor";
+import { Resume, Project, Research, Publication } from "@/types/resume";
+import type { Entry, SectionConfig } from "@/components/builder/editor/GenericEntryEditor";
 
 export const sectionConfigs: Record<string, SectionConfig> = {
   Projects: {
@@ -23,10 +23,10 @@ export const sectionConfigs: Record<string, SectionConfig> = {
       technologies: [],
       bullets: [""],
     }),
-    getEntries: (resume: Resume) => resume.projects || [],
-    setEntries: (resume: Resume, entries: any[]) => ({ ...resume, projects: entries }),
-    getEntryTitle: (entry: any) => entry.title || "",
-    getEntrySubtitle: (entry: any) => (entry.technologies || []).join(", "),
+    getEntries: (resume: Resume) => (resume.projects || []) as unknown as Entry[],
+    setEntries: (resume: Resume, entries: Entry[]) => ({ ...resume, projects: entries as unknown as Project[] }),
+    getEntryTitle: (entry: Entry) => String(entry.title || ""),
+    getEntrySubtitle: (entry: Entry) => ((entry.technologies as string[]) || []).join(", "),
   },
 
   Research: {
@@ -54,10 +54,10 @@ export const sectionConfigs: Record<string, SectionConfig> = {
       keywords: [],
       bullets: [""],
     }),
-    getEntries: (resume: Resume) => resume.research || [],
-    setEntries: (resume: Resume, entries: any[]) => ({ ...resume, research: entries }),
-    getEntryTitle: (entry: any) => entry.title || "",
-    getEntrySubtitle: (entry: any) => entry.institution || "",
+    getEntries: (resume: Resume) => (resume.research || []) as unknown as Entry[],
+    setEntries: (resume: Resume, entries: Entry[]) => ({ ...resume, research: entries as unknown as Research[] }),
+    getEntryTitle: (entry: Entry) => String(entry.title || ""),
+    getEntrySubtitle: (entry: Entry) => String(entry.institution || ""),
   },
 
   Publications: {
@@ -86,9 +86,9 @@ export const sectionConfigs: Record<string, SectionConfig> = {
       keywords: [],
       description: "",
     }),
-    getEntries: (resume: Resume) => resume.publications || [],
-    setEntries: (resume: Resume, entries: any[]) => ({ ...resume, publications: entries }),
-    getEntryTitle: (entry: any) => entry.title || "",
-    getEntrySubtitle: (entry: any) => entry.venue || "",
+    getEntries: (resume: Resume) => (resume.publications || []) as unknown as Entry[],
+    setEntries: (resume: Resume, entries: Entry[]) => ({ ...resume, publications: entries as unknown as Publication[] }),
+    getEntryTitle: (entry: Entry) => String(entry.title || ""),
+    getEntrySubtitle: (entry: Entry) => String(entry.venue || ""),
   },
 };

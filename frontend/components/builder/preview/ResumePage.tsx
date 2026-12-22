@@ -332,11 +332,11 @@ export default function ResumePage({ resume, selectedSection, compressLevel }: P
 
     // ---- RESEARCH ----
     if (sectionId === "Research") {
-      const items = (resume.research || []).filter((item: any) => item.enabled);
+      const items = (resume.research || []).filter((item) => item.enabled);
       if (items.length === 0) return null;
       return (
         <SectionContainer label="Research" section="Research">
-          {items.map((item: any, idx: number) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               style={{ marginTop: idx > 0 ? pt(L.entryGap) : "0px" }}
@@ -375,11 +375,11 @@ export default function ResumePage({ resume, selectedSection, compressLevel }: P
 
     // ---- PUBLICATIONS ----
     if (sectionId === "Publications") {
-      const items = (resume.publications || []).filter((item: any) => item.enabled);
+      const items = (resume.publications || []).filter((item) => item.enabled);
       if (items.length === 0) return null;
       return (
         <SectionContainer label="Publications" section="Publications">
-          {items.map((item: any, idx: number) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               style={{ marginTop: idx > 0 ? pt(L.entryGap) : "0px" }}

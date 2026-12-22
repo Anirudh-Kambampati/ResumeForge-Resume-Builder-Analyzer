@@ -8,6 +8,9 @@ services:
     # Secrets come from your existing backend/.env at runtime; they are never
     # copied into the image (see backend/.dockerignore).
     env_file: ./backend/.env
+    environment:
+      # No proxy in front here, so forwarded-IP headers would be client-made.
+      TRUST_PROXY: "0"
     ports:
       - "8000:8000" # <port on your machine>:<port in the container>
     restart: unless-stopped

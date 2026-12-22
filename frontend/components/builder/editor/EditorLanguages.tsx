@@ -38,7 +38,7 @@ export default function EditorLanguages({ resume, setResume }: Props) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  const updateField = (id: string, field: keyof Language, value: any) => {
+  const updateField = (id: string, field: keyof Language, value: string | boolean | string[]) => {
     const updated = (resume.languages || []).map((l) => {
       if (l.id === id) {
         return { ...l, [field]: value };
@@ -95,7 +95,7 @@ export default function EditorLanguages({ resume, setResume }: Props) {
           </div>
         ) : (
           languageList.map((lang, index) => {
-            const safeId = lang.id || `lang-${index}-${Date.now()}`;
+            const safeId = lang.id || `lang-${index}`;
             const isExpanded = expandedId === safeId;
             const isEnabled = typeof lang.enabled === "boolean" ? lang.enabled : true;
             return (

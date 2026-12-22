@@ -12,10 +12,9 @@ Design notes:
     worker enforces its own window (worst case: N× the nominal limit).
   - Rate-limit state is intentionally decoupled from auth: a valid key does
     not bypass the limit — both apply.
-  - Client IP resolution honors X-Forwarded-For only when TRUST_PROXY is
-    enabled (required when running behind a proxy such as Vercel -> Fly/Render,
-    and dangerous when the API is exposed directly — the header is spoofable).
-    Default is on, matching the documented proxy deployment.
+  - Client IP resolution honors proxy headers only when TRUST_PROXY is
+    enabled (required behind Render, and dangerous when the API is exposed
+    directly — the headers are spoofable). Default is on.
 """
 
 import hashlib
@@ -86,16 +85,18 @@ def _trust_proxy() -> bool:
 def get_client_ip(request: Request) -> str:
     """Resolve the client IP for rate limiting.
 
-    Honors the first X-Forwarded-For hop only when TRUST_PROXY allows it;
-    otherwise uses the direct peer address, which a client cannot fake.
+    When TRUST_PROXY allows it, prefers CF-Connecting-IP (Render fronts services
+    with Cloudflare, which overwrites it), then the last X-Forwarded-For hop (the
+    one our proxy appended). Earlier hops are whatever the client sent.
+    Otherwise uses the direct peer address.
     """
     if _trust_proxy():
-        forwarded = request.headers.get("x-forwarded-for")
+        forwarded = (
+            request.headers.get("cf-connecting-ip", "").strip()
+            or request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        )
         if forwarded:
-            # First hop in the list is the original client
-            first = forwarded.split(",")[0].strip()
-            if first:
-                return first
+            return forwarded
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

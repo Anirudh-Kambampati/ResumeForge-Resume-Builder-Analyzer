@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { Resume, ResumeAppearance } from "@/types/resume";
 import { getAppearance } from "@/lib/resumeAppearance";
 import { mockResume } from "@/mocks/mockResume";
-import { LAYOUTS, getLayoutSections, type LayoutId } from "@/config/layouts";
+import { getLayoutSections, type LayoutId } from "@/config/layouts";
 
 export type BuilderSection =
   | "Profile"

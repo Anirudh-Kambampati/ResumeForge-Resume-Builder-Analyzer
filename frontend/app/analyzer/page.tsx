@@ -4,7 +4,6 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import {
   Upload,
-  FileText,
   Sparkles,
   CheckCircle2,
   AlertTriangle,
@@ -40,7 +39,7 @@ interface AnalysisScores {
 interface BreakdownItem {
   score: number;
   max_score: number;
-  evidence: any;
+  evidence: unknown;
 }
 
 interface AnalysisData {

@@ -422,7 +422,7 @@ function estimateSectionHeight(
 
   // ---- Research ----
   if (sectionId === "Research") {
-    const items = (resume.research || []).filter((r: any) => r.enabled);
+    const items = (resume.research || []).filter((r) => r.enabled);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (i > 0) h += L.entryGap;
@@ -440,7 +440,7 @@ function estimateSectionHeight(
 
   // ---- Publications ----
   if (sectionId === "Publications") {
-    const items = (resume.publications || []).filter((p: any) => p.enabled);
+    const items = (resume.publications || []).filter((p) => p.enabled);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (i > 0) h += L.entryGap;

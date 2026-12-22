@@ -16,7 +16,6 @@ from services.jd_service import calculate_job_match
 from services.llm_client import LLMClient
 from services.validator import clean_and_parse_json, validate_generated_claims
 from services.bullet_evidence import is_safe_rewrite
-from services.import_service import run_import_pipeline
 from services.extractor import extract_text_from_pdf, ExtractionResult
 from services.docx_extractor import extract_text_from_docx, DocxExtractionResult
 from services import screening_service
@@ -50,7 +49,6 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 _RATE_LIMIT_ANALYZE = int(os.getenv("RATE_LIMIT_ANALYZE", "10"))
 _RATE_LIMIT_IMPROVE = int(os.getenv("RATE_LIMIT_IMPROVE", "30"))
-_RATE_LIMIT_PARSE = int(os.getenv("RATE_LIMIT_PARSE", "10"))
 _RATE_LIMIT_ATS = int(os.getenv("RATE_LIMIT_ATS", "10"))
 _RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 _RATE_LIMIT_HEALTH = int(os.getenv("RATE_LIMIT_HEALTH", "30"))
@@ -65,7 +63,6 @@ _RATE_LIMIT_SUMMARY = int(os.getenv("RATE_LIMIT_SUMMARY", "60"))
 
 rate_limit_analyze = ai_rate_limit(_RATE_LIMIT_ANALYZE, _RATE_LIMIT_WINDOW)
 rate_limit_improve = ai_rate_limit(_RATE_LIMIT_IMPROVE, _RATE_LIMIT_WINDOW)
-rate_limit_parse = ai_rate_limit(_RATE_LIMIT_PARSE, _RATE_LIMIT_WINDOW)
 rate_limit_ats = ai_rate_limit(_RATE_LIMIT_ATS, _RATE_LIMIT_WINDOW)
 rate_limit_health = ai_rate_limit(_RATE_LIMIT_HEALTH, _RATE_LIMIT_WINDOW)
 rate_limit_requirements = ai_rate_limit(_RATE_LIMIT_REQUIREMENTS, _RATE_LIMIT_WINDOW)
@@ -127,7 +124,7 @@ app.add_middleware(
     # the deployed frontend (and any Vercel preview of it). Extra origins can
     # be added via the CORS_ORIGINS env var (comma-separated).
     allow_origins=_cors_origins,
-    allow_origin_regex=r"^https?://(localhost|127\\.0\\.0\\.1)(:\\d+)?$|^https://([a-z0-9-]+\\.)?resume-forge-chi-five\\.vercel\\.app$",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://([a-z0-9-]+\.)?resume-forge-chi-five\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -211,44 +208,6 @@ def health_check():
 
 
 # -------------------------------------------------------------------
-# /api/parse — Import pipeline (extract → prompt → LLM → validate)
-# -------------------------------------------------------------------
-
-
-@app.post("/api/parse")
-async def parse_resume_endpoint(
-    request: Request,
-    resume: UploadFile = File(...),
-    _: None = Depends(rate_limit_parse),
-):
-    """Upload a PDF or DOCX resume and receive structured parsed data.
-
-    The pipeline runs through five stages:
-      1. EXTRACT  → PDF/DOCX text extraction
-      2. PROMPT   → LLM prompt construction
-      3. LLM      → OpenRouter chat completion
-      4. VALIDATE → JSON parsing and structure validation
-      5. ORCHESTRATE → stage coordination and error recovery
-
-    Returns pure resume data (profile, education, experience, skills, etc.)
-    without any builder-specific concerns (sectionOrder, template, layout).
-    """
-    # Read once — a second UploadFile.read() returns b"" (stream is at EOF)
-    file_bytes = await resume.read()
-    _validate_resume_upload(resume, file_bytes)
-    llm_client = resolve_llm_client(request, "individual")
-
-    # Run the pipeline
-    result = await run_import_pipeline(
-        file_bytes=file_bytes,
-        filename=resume.filename,
-        llm_client=llm_client,
-    )
-
-    return result.to_response_dict()
-
-
-# -------------------------------------------------------------------
 # /api/analyze — Full resume analysis (scoring + AI review + job match)
 # -------------------------------------------------------------------
 
@@ -307,7 +266,9 @@ async def analyze_resume(
 
     is_job_match = job_description is not None and bool(job_description.strip())
 
-    extracted_text, _, _ = _extract_resume_text(file_bytes, resume.filename)
+    extracted_text, _, _ = await run_in_threadpool(
+        _extract_resume_text, file_bytes, resume.filename
+    )
 
     extracted_text = extracted_text.strip()
     if not extracted_text:

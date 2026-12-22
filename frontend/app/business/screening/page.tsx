@@ -23,6 +23,7 @@ export default function ScreeningPage() {
   // mount so server HTML and first client render agree.
   useEffect(() => {
     hydrateFromPersisted();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(true);
   }, [hydrateFromPersisted]);
 
@@ -110,7 +111,7 @@ export default function ScreeningPage() {
             )}
             <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-zinc-600">
               <Lock size={12} /> Resumes are processed and discarded. Rankings, summaries and briefs
-              stay in this browser only; use "Clear saved" to erase them.
+              stay in this browser only; use &quot;Clear saved&quot; to erase them.
             </p>
             <p className="mt-2 text-xs text-zinc-600">
               Scoring is free. Requirement extraction, per-resume summaries and briefs use your own
