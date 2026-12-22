@@ -26,6 +26,8 @@ export interface Resume {
   /** Kept per resume, shared by the optimizer and the cover letter. */
   jobDescription?: string;
   coverLetter?: string;
+  /** True when the server could not fact-check the current letter. */
+  coverLetterUnchecked?: boolean;
 
   // Presentation configuration
   template: ResumeTemplate;

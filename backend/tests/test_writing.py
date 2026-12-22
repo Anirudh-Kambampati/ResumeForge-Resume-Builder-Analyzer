@@ -76,9 +76,10 @@ def test_fact_check_trims_the_draft_and_never_loses_it(monkeypatch):
                 return reply
 
         monkeypatch.setattr(main, "resolve_llm_client", lambda request, plan: FakeClient())
-        return TestClient(main.app).post("/api/cover-letter", json=body).json()["letter"]
+        data = TestClient(main.app).post("/api/cover-letter", json=body).json()
+        return data["letter"], data["fact_checked"]
 
-    assert post(json.dumps({"letter": trimmed})) == trimmed
-    assert post(HTTPException(status_code=429, detail="busy")) == draft
-    assert post(json.dumps({"letter": "Hi."})) == draft
-    assert post(json.dumps({"letter": "I led a team of 40 engineers at my last job."})) == draft
+    assert post(json.dumps({"letter": trimmed})) == (trimmed, True)
+    assert post(HTTPException(status_code=429, detail="busy")) == (draft, False)
+    assert post(json.dumps({"letter": "Hi."})) == (draft, False)
+    assert post(json.dumps({"letter": "I led a team of 40 engineers at my last job."})) == (draft, False)

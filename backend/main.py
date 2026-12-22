@@ -517,8 +517,11 @@ async def optimize_lines(request: Request, req: OptimizeRequest, _: None = Depen
 
 async def _fact_check(
     llm_client: LLMClient, letter: str, req: CoverLetterRequest, jobs: List[Tuple[str, str]]
-) -> str:
-    """Second AI pass that trims unsupported claims. Best effort: any failure keeps the draft."""
+) -> Tuple[str, bool]:
+    """Second AI pass that trims unsupported claims. Best effort: any failure keeps the draft.
+
+    Returns the letter and whether the check's answer was used.
+    """
     try:
         parsed = await _run_ai_review(
             llm_client,
@@ -527,11 +530,14 @@ async def _fact_check(
         )
     except (HTTPException, ValueError) as exc:
         logger.warning("[COVER-LETTER] Fact check unavailable | %s", exc)
-        return letter
+        return letter, False
     checked = writing_service.clean_letter(parsed, req.resume_text, req.job_description)
     checked, _ = writing_service.strip_misplaced_claims(checked, jobs, req.terms)
     # A reviewer that guts the letter has misunderstood the task
-    return checked if len(checked) >= len(letter) / 2 else letter
+    if len(checked) < len(letter) / 2:
+        logger.warning("[COVER-LETTER] Fact check answer rejected")
+        return letter, False
+    return checked, True
 
 
 @app.post("/api/cover-letter")
@@ -553,7 +559,8 @@ async def cover_letter(request: Request, req: CoverLetterRequest, _: None = Depe
             continue
         letter, dropped = writing_service.strip_misplaced_claims(letter, jobs, req.terms)
         if not dropped or attempt:  # second offence: ship it without those sentences
-            return {"letter": await _fact_check(llm_client, letter, req, jobs)}
+            letter, checked = await _fact_check(llm_client, letter, req, jobs)
+            return {"letter": letter, "fact_checked": checked}
         prompt += "\nYour last draft wrongly claimed this, do not repeat it: " + " ".join(dropped)
     raise HTTPException(
         status_code=502,

@@ -26,13 +26,17 @@ export default function CoverLetterPanel({ onClose }: { onClose: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiPostJson<{ letter: string }>("/api/cover-letter", {
+      const data = await apiPostJson<{ letter: string; fact_checked?: boolean }>("/api/cover-letter", {
         resume_text: resumeToText(resume),
         job_description: job,
         ...letterFacts(resume),
       });
       // The resume may have been edited while waiting
-      setResume({ ...useResumeStore.getState().resume, coverLetter: data.letter });
+      setResume({
+        ...useResumeStore.getState().resume,
+        coverLetter: data.letter,
+        coverLetterUnchecked: data.fact_checked === false,
+      });
     } catch (e) {
       setError(panelError(e));
     } finally {
@@ -85,7 +89,14 @@ export default function CoverLetterPanel({ onClose }: { onClose: () => void }) {
 
       {letter && (
         <>
-          <p className="text-[11px] text-amber-300">Read it before sending: check every claim is true.</p>
+          {resume.coverLetterUnchecked ? (
+            <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+              Not fact-checked: the second check couldn&apos;t run, so this draft is more likely to overstate. Read it
+              closely, or write a new draft.
+            </p>
+          ) : (
+            <p className="text-[11px] text-amber-300">Read it before sending: check every claim is true.</p>
+          )}
           <textarea
             aria-label="Cover letter text"
             value={letter}
