@@ -534,7 +534,8 @@ async def _fact_check(
     checked = writing_service.clean_letter(parsed, req.resume_text, req.job_description)
     checked, _ = writing_service.strip_misplaced_claims(checked, jobs, req.terms)
     # A reviewer that guts the letter has misunderstood the task
-    if len(checked) < len(letter) / 2:
+    # Only reject a near-empty answer: a padded draft can rightly lose most of its length
+    if len(checked) < min(200, len(letter) / 2):
         logger.warning("[COVER-LETTER] Fact check answer rejected")
         return letter, False
     return checked, True

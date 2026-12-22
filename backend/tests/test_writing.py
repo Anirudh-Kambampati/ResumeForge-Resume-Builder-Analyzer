@@ -82,4 +82,8 @@ def test_fact_check_trims_the_draft_and_never_loses_it(monkeypatch):
     assert post(json.dumps({"letter": trimmed})) == (trimmed, True)
     assert post(HTTPException(status_code=429, detail="busy")) == (draft, False)
     assert post(json.dumps({"letter": "Hi."})) == (draft, False)
+    short_draft, draft = draft, "I led a team of 4 engineers. " * 40
+    mostly_cut = "I led a team of 4 engineers. " * 10
+    assert post(json.dumps({"letter": mostly_cut})) == (mostly_cut.strip(), True)
+    draft = short_draft
     assert post(json.dumps({"letter": "I led a team of 40 engineers at my last job."})) == (draft, False)
