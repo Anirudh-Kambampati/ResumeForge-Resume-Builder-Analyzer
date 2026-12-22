@@ -178,7 +178,7 @@ export default function BuilderWorkspace() {
         </div>
 
         {/* Views of the right-hand side; small screens also switch to the editor here */}
-        <nav aria-label="Builder views" className="flex gap-1 overflow-x-auto border-b border-white/10 bg-app p-2 lg:pl-[488px] print:hidden">
+        <nav aria-label="Builder views" className="flex gap-1 overflow-x-auto border-b border-white/10 bg-app p-2 xl:pl-[488px] print:hidden">
           {TABS.map(({ id, label }) => {
             const active = panel ? id === panel : id === mobileView;
             // On large screens the editor is always there, so "edit" means the preview is showing
